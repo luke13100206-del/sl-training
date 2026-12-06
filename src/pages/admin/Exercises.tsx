@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Dumbbell, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../lib/toast';
+import { useAuth } from '../../lib/auth';
 import { MUSCLE_GROUPS, errMsg, thumbFor } from '../../lib/utils';
 import type { ExerciseData, LibraryExercise } from '../../lib/types';
 import { Empty, Modal, PageLoader } from '../../components/ui';
@@ -10,6 +11,8 @@ import { VideoModal } from '../../components/VideoPlayer';
 
 export default function Exercises() {
   const toast = useToast();
+  const { profile } = useAuth();
+  const isTrainer = profile?.role === 'trainer';
   const [rows, setRows] = useState<LibraryExercise[] | null>(null);
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('');
@@ -73,12 +76,17 @@ export default function Exercises() {
                     <p className="font-bold leading-tight">{e.name}</p>
                     <p className="text-xs text-muted">{e.muscle_group} · {e.sets}×{e.reps} · {e.rest_seconds}s</p>
                     {e.execution_type !== 'normal' && <span className="badge badge-red mt-1">{e.execution_type}</span>}
+                    {!e.trainer_id && isTrainer && <span className="badge badge-gray mt-1 ml-1">Biblioteca padrão</span>}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {e.video_url && <button className="btn btn-ghost btn-sm" onClick={() => setVideo(e)}><Play size={14} /> Vídeo</button>}
-                  <button className="btn btn-ghost btn-sm" onClick={() => setModal({ ex: e })}><Pencil size={14} /> Editar</button>
-                  <button className="btn btn-danger btn-sm" onClick={() => remove(e)}><Trash2 size={14} /></button>
+                  {(!isTrainer || e.trainer_id) && (
+                    <>
+                      <button className="btn btn-ghost btn-sm" onClick={() => setModal({ ex: e })}><Pencil size={14} /> Editar</button>
+                      <button className="btn btn-danger btn-sm" onClick={() => remove(e)}><Trash2 size={14} /></button>
+                    </>
+                  )}
                 </div>
               </div>
             );

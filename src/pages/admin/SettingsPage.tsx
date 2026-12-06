@@ -10,7 +10,7 @@ import { Avatar, Field, Spinner } from '../../components/ui';
 import MediaField from '../../components/MediaField';
 import ResetPasswordModal from '../../components/ResetPasswordModal';
 
-const TABLES = ['app_settings', 'profiles', 'students', 'exercise_library', 'plans', 'plan_days', 'plan_exercises', 'workout_sessions', 'set_logs', 'set_log_audit'];
+const TABLES = ['app_settings', 'profiles', 'students', 'exercise_library', 'plans', 'plan_days', 'plan_exercises', 'workout_sessions', 'set_logs', 'set_log_audit', 'diet_plans', 'diet_meals', 'measurements', 'trainers', 'trainer_payments', 'trainer_activity'];
 
 export default function SettingsPage() {
   const toast = useToast();
