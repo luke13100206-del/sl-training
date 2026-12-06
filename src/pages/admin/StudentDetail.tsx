@@ -11,8 +11,10 @@ import StudentForm from '../../components/StudentForm';
 import PlanList from '../../components/PlanList';
 import EvolutionPanel from '../../components/EvolutionPanel';
 import ResetPasswordModal from '../../components/ResetPasswordModal';
+import DietEditor from '../../components/DietEditor';
+import MeasurementsPanel from '../../components/MeasurementsPanel';
 
-type Tab = 'dados' | 'fichas' | 'evolucao';
+type Tab = 'dados' | 'medidas' | 'fichas' | 'dieta' | 'evolucao';
 
 export default function StudentDetail() {
   const { id } = useParams();
@@ -55,7 +57,7 @@ export default function StudentDetail() {
     } catch (x) { toast.error(errMsg(x)); }
   }
 
-  const tabs: [Tab, string][] = [['dados', 'Dados'], ['fichas', 'Fichas de treino'], ['evolucao', 'Evolução']];
+  const tabs: [Tab, string][] = [['dados', 'Dados'], ['medidas', 'Medidas'], ['fichas', 'Fichas de treino'], ['dieta', 'Dieta'], ['evolucao', 'Evolução']];
 
   return (
     <div className="space-y-5">
@@ -100,7 +102,9 @@ export default function StudentDetail() {
           </div>
         </div>
       )}
+      {tab === 'medidas' && <MeasurementsPanel studentId={s.id} />}
       {tab === 'fichas' && <PlanList studentId={s.id} />}
+      {tab === 'dieta' && <DietEditor studentId={s.id} />}
       {tab === 'evolucao' && <EvolutionPanel studentId={s.id} />}
 
       <Modal open={edit} onClose={() => setEdit(false)} title="Editar aluno" wide>
