@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ImagePlus, Video, Trash2 } from 'lucide-react';
 import { uploadMedia, errMsg, parseVideo, thumbFor } from '../lib/utils';
 import { useToast } from '../lib/toast';
+import { useAuth } from '../lib/auth';
 import { Spinner } from './ui';
 
 interface Props {
@@ -13,17 +14,20 @@ interface Props {
   onBusy?: (busy: boolean) => void;
 }
 
-const MAX = { image: 8 * 1024 * 1024, video: 50 * 1024 * 1024 };
+const MAX = { image: 12 * 1024 * 1024, video: 50 * 1024 * 1024 };
+const MAX_TRAINER_VIDEO = 10 * 1024 * 1024; // treinadores: prefira link do YouTube
 
 export default function MediaField({ label, kind, folder, value, onChange, onBusy }: Props) {
   const toast = useToast();
+  const { profile } = useAuth();
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
   async function pick(file?: File) {
     if (!file) return;
     if (!file.type.startsWith(kind + '/')) return toast.error(kind === 'image' ? 'Selecione uma imagem.' : 'Selecione um arquivo de vídeo.');
-    if (file.size > MAX[kind]) return toast.error(`Arquivo muito grande (máx. ${MAX[kind] / 1024 / 1024} MB).`);
+    const limit = kind === 'video' && profile?.role === 'trainer' ? MAX_TRAINER_VIDEO : MAX[kind];
+    if (file.size > limit) return toast.error(`Arquivo muito grande (máx. ${limit / 1024 / 1024} MB).${kind === 'video' ? ' Use um link do YouTube.' : ''}`);
     setBusy(true);
     onBusy?.(true);
     try {
