@@ -7,6 +7,7 @@ import { useStudent } from '../../lib/student';
 import { useToast } from '../../lib/toast';
 import { GOALS, SEXES, errMsg, fmtDate } from '../../lib/utils';
 import { Avatar, PageLoader, Spinner } from '../../components/ui';
+import MeasurementsPanel from '../../components/MeasurementsPanel';
 
 export default function ProfilePage() {
   const { student, loading } = useStudent();
@@ -53,6 +54,13 @@ export default function ProfilePage() {
         <div className="card grid grid-cols-2 gap-3">
           {rows.map(([k, v]) => <div key={k}><p className="text-xs text-muted">{k}</p><p className="text-sm font-semibold">{v}</p></div>)}
         </div>
+      )}
+
+      {student && (
+        <section className="space-y-2">
+          <h2 className="font-bold">Minhas medidas</h2>
+          <MeasurementsPanel studentId={student.id} readOnly />
+        </section>
       )}
 
       <form onSubmit={change} className="card space-y-3">

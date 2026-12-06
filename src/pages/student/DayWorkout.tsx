@@ -1,42 +1,48 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Clock, Dumbbell, Flag, Play, Save } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, Clock, Dumbbell, Flag, Play, Save, Timer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useStudent } from '../../lib/student';
 import { useToast } from '../../lib/toast';
 import { WEEKDAYS, errMsg, num, thumbFor, todayStr } from '../../lib/utils';
 import type { PlanExercise } from '../../lib/types';
-import { Empty, PageLoader, Spinner } from '../../components/ui';
+import { Empty, Modal, PageLoader, Spinner } from '../../components/ui';
 import { VideoModal } from '../../components/VideoPlayer';
+import { useRestTimer } from '../../components/RestTimer';
 
 interface LogRow { id: string; plan_exercise_id: string; set_number: number; load_kg: number; reps: number; edit_count: number }
 interface Prev { load_kg: number; reps: number; set_number: number }
 
 export default function DayWorkout() {
   const { dayId } = useParams();
+  const nav = useNavigate();
   const { student, plan, loading } = useStudent();
   const toast = useToast();
+  const rest = useRestTimer();
   const day = plan?.plan_days.find((d) => d.id === dayId);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [finished, setFinished] = useState(false);
+  const [startedAt, setStartedAt] = useState<string | null>(null);
+  const [finishedAt, setFinishedAt] = useState<string | null>(null);
   const [logs, setLogs] = useState<Record<string, LogRow[]>>({});
   const [prev, setPrev] = useState<Record<string, Prev[]>>({});
   const [ready, setReady] = useState(false);
   const [video, setVideo] = useState<PlanExercise | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!student || !day) return;
     const today = todayStr();
     const { data: ses } = await supabase
       .from('workout_sessions')
-      .select('id,finished_at')
+      .select('id,finished_at,started_at')
       .eq('student_id', student.id)
       .eq('plan_day_id', day.id)
       .eq('performed_on', today)
       .maybeSingle();
     setSessionId(ses?.id ?? null);
-    setFinished(Boolean(ses?.finished_at));
+    setStartedAt(ses?.started_at ?? null);
+    setFinishedAt(ses?.finished_at ?? null);
 
     const ids = (day.plan_exercises ?? []).map((e) => e.id);
     const todays: Record<string, LogRow[]> = {};
@@ -72,10 +78,11 @@ export default function DayWorkout() {
     const { data, error } = await supabase
       .from('workout_sessions')
       .upsert({ student_id: student!.id, plan_day_id: day!.id, day_label: day!.label || day!.title || 'Treino', performed_on: todayStr() }, { onConflict: 'student_id,plan_day_id,performed_on' })
-      .select('id')
+      .select('id,started_at')
       .single();
     if (error) throw error;
     setSessionId(data.id);
+    setStartedAt(data.started_at);
     return data.id;
   }
 
@@ -105,10 +112,14 @@ export default function DayWorkout() {
     setFinishing(true);
     try {
       const sid = await ensureSession();
-      const { error } = await supabase.from('workout_sessions').update({ finished_at: new Date().toISOString() }).eq('id', sid);
+      const now = new Date().toISOString();
+      const { error } = await supabase.from('workout_sessions').update({ finished_at: now }).eq('id', sid);
       if (error) throw error;
-      setFinished(true);
+      setFinishedAt(now);
+      setConfirmOpen(false);
+      rest.stop();
       toast.success('Treino finalizado. Bom trabalho! 💪');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (x) { toast.error(errMsg(x)); } finally { setFinishing(false); }
   }
 
@@ -117,6 +128,8 @@ export default function DayWorkout() {
 
   const exs = day.plan_exercises ?? [];
   const done = exs.filter((e) => (logs[e.id]?.length ?? 0) > 0).length;
+  const finished = Boolean(finishedAt);
+  const minutes = finishedAt && startedAt ? Math.max(1, Math.round((new Date(finishedAt).getTime() - new Date(startedAt).getTime()) / 60000)) : null;
 
   return (
     <div className="space-y-4">
@@ -129,15 +142,38 @@ export default function DayWorkout() {
         <p className="mt-1 text-xs text-muted">{done}/{exs.length} exercícios registrados hoje</p>
       </div>
 
+      {finished && (
+        <div className="card flex items-center gap-3 border-emerald-700 bg-emerald-950/40">
+          <CheckCircle2 className="shrink-0 text-emerald-400" size={32} />
+          <div>
+            <p className="font-extrabold">Treino finalizado!</p>
+            <p className="text-sm text-emerald-200/80">{done}/{exs.length} exercícios registrados{minutes ? ` · ${minutes} min` : ''}</p>
+          </div>
+        </div>
+      )}
+
       {exs.length === 0 ? <Empty text="Este treino ainda não tem exercícios." /> : exs.map((ex, i) => (
         <ExerciseCard key={ex.id + (logs[ex.id]?.length ?? 0)} index={i + 1} ex={ex} saved={logs[ex.id] ?? []} prev={prev[ex.id] ?? []} onVideo={() => setVideo(ex)} onSave={(rows) => saveExercise(ex, rows)} />
       ))}
 
       {exs.length > 0 && (
-        <button className="btn btn-primary w-full !min-h-[52px] text-base" onClick={finish} disabled={finishing || finished}>
-          {finishing ? <Spinner /> : finished ? <CheckCircle2 size={18} /> : <Flag size={18} />} {finished ? 'Treino finalizado' : 'Finalizar treino'}
-        </button>
+        finished ? (
+          <button className="btn btn-ghost w-full !min-h-[52px] text-base" onClick={() => nav('/')}>Voltar ao início</button>
+        ) : (
+          <button className="btn btn-primary w-full !min-h-[56px] text-base" onClick={() => setConfirmOpen(true)}>
+            <Flag size={18} /> Finalizar treino
+          </button>
+        )
       )}
+
+      <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Finalizar o treino de hoje?">
+        <p className="text-sm text-muted">Você registrou <b className="text-white">{done} de {exs.length}</b> exercícios.{done < exs.length ? ' Os que faltam ficarão sem registro.' : ' Mandou bem!'}</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button className="btn btn-ghost" onClick={() => setConfirmOpen(false)}>Voltar ao treino</button>
+          <button className="btn btn-primary" onClick={finish} disabled={finishing}>{finishing ? <Spinner /> : <CheckCircle2 size={16} />} Finalizar</button>
+        </div>
+      </Modal>
+
       <VideoModal url={video?.video_url ?? null} title={video?.name ?? ''} onClose={() => setVideo(null)} />
     </div>
   );
@@ -147,6 +183,7 @@ function ExerciseCard({ index, ex, saved, prev, onVideo, onSave }: {
   index: number; ex: PlanExercise; saved: LogRow[]; prev: Prev[]; onVideo: () => void; onSave: (rows: { load: string; reps: string }[]) => Promise<void>;
 }) {
   const toast = useToast();
+  const rest = useRestTimer();
   const [rows, setRows] = useState(() =>
     Array.from({ length: Math.max(ex.sets, ...saved.map((s) => s.set_number)) }, (_, i) => {
       const s = saved.find((x) => x.set_number === i + 1);
@@ -157,6 +194,7 @@ function ExerciseCard({ index, ex, saved, prev, onVideo, onSave }: {
   const [open, setOpen] = useState(saved.length === 0);
   const t = thumbFor(ex.photo_url, ex.video_url);
   const edited = saved.some((s) => s.edit_count > 0);
+  const restSeconds = ex.rest_seconds > 0 ? ex.rest_seconds : 60;
 
   const upd = (i: number, k: 'load' | 'reps', v: string) => setRows((p) => p.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
@@ -183,15 +221,26 @@ function ExerciseCard({ index, ex, saved, prev, onVideo, onSave }: {
       {open && (
         <div className="space-y-2">
           {prev.length > 0 && <p className="text-xs text-muted">Última vez: {prev.map((p) => `${p.load_kg}kg×${p.reps}`).join(' · ')}</p>}
-          <div className="grid grid-cols-[2rem_1fr_1fr] items-center gap-2 text-center text-[11px] font-semibold text-muted"><span>Série</span><span>Carga (kg)</span><span>Reps</span></div>
+          <div className="grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-2 text-center text-[11px] font-semibold text-muted"><span>Série</span><span>Carga (kg)</span><span>Reps</span><span>Descanso</span></div>
           {rows.map((r, i) => (
-            <div key={i} className="grid grid-cols-[2rem_1fr_1fr] items-center gap-2">
+            <div key={i} className="grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-2">
               <span className="text-center text-sm font-bold text-muted">{i + 1}</span>
               <input className="input !py-3.5 text-center text-lg font-bold" inputMode="decimal" placeholder={prev[i] ? String(prev[i].load_kg) : '0'} value={r.load} onChange={(e) => upd(i, 'load', e.target.value)} />
               <input className="input !py-3.5 text-center text-lg font-bold" inputMode="numeric" placeholder={prev[i] ? String(prev[i].reps) : '0'} value={r.reps} onChange={(e) => upd(i, 'reps', e.target.value)} />
+              <button
+                type="button"
+                className="flex h-12 items-center justify-center rounded-xl border border-line bg-card2 text-brand active:scale-95"
+                onClick={() => rest.start(restSeconds, `${ex.name} · série ${i + 1}`)}
+                aria-label={`Iniciar descanso de ${restSeconds} segundos`}
+              >
+                <Timer size={20} />
+              </button>
             </div>
           ))}
-          <button type="button" className="text-xs text-muted underline" onClick={() => setRows((p) => [...p, { load: '', reps: '' }])}>+ adicionar série extra</button>
+          <div className="flex items-center justify-between">
+            <button type="button" className="text-xs text-muted underline" onClick={() => setRows((p) => [...p, { load: '', reps: '' }])}>+ adicionar série extra</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => rest.start(restSeconds, ex.name)}><Timer size={14} /> Descanso {restSeconds}s</button>
+          </div>
           {saved.length > 0 && <p className="text-[11px] text-amber-300/80">Alterar valores já salvos fica registrado no seu histórico e é visível ao treinador.</p>}
           {edited && <p className="text-[11px] text-amber-300">Este exercício já foi editado hoje.</p>}
           <button
