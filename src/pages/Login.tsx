@@ -22,10 +22,10 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,#2a0a0d_0%,#111111_60%)] p-5">
+    <div className="flex min-h-screen items-center justify-center bg-[#0f0f0f] bg-[url('/bg-login.jpg')] bg-cover bg-center p-5">
       <form onSubmit={submit} className="w-full max-w-sm animate-fadeUp space-y-5">
-        <div className="flex justify-center py-4"><Brand size="lg" /></div>
-        <div className="card space-y-4 !p-5">
+        <div className="flex justify-center py-2"><Brand variant="hero" /></div>
+        <div className="card space-y-4 !p-5 bg-card/90 backdrop-blur">
           <div>
             <label className="label">Usuário</label>
             <input className="input" autoCapitalize="none" autoComplete="username" value={id} onChange={(e) => setId(e.target.value)} placeholder="seu usuário (ou e-mail do administrador)" />
