@@ -32,7 +32,6 @@ export default function DietPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-extrabold">Minha dieta</h1>
-        {data.title && <p className="text-sm text-muted">{data.title}</p>}
       </div>
 
       {data.meals.map((m) => (
@@ -51,10 +50,11 @@ export default function DietPage() {
         </div>
       ))}
 
-      {data.extra && (
+      {(data.extra || data.title) && (
         <div className="card space-y-2 border-brand/40">
+          {data.title && <p className="font-extrabold">{data.title}</p>}
           <p className="flex items-center gap-2 font-bold"><Info size={18} className="text-brand" /> Informações adicionais</p>
-          <p className="whitespace-pre-wrap text-sm text-muted">{data.extra}</p>
+          {data.extra && <p className="whitespace-pre-wrap text-sm text-muted">{data.extra}</p>}
         </div>
       )}
     </div>
