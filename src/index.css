@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-tap-highlight-color: transparent; }
+body { @apply bg-bg text-white antialiased font-sans; }
+input[type='date'] { color-scheme: dark; }
+select option { background: #202020; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 8px; }
+
+@layer components {
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50; }
+  .btn-primary { @apply bg-brand text-white hover:bg-brand-dark; }
+  .btn-ghost { @apply border border-line bg-card2 text-white hover:bg-[#333]; }
+  .btn-danger { @apply border border-red-900/60 bg-transparent text-red-400 hover:bg-red-950/40; }
+  .btn-sm { @apply min-h-[36px] px-3 py-1.5 text-xs; }
+  .input { @apply w-full rounded-xl border border-line bg-bg px-3 py-3 text-sm text-white placeholder:text-muted focus:border-brand focus:outline-none; }
+  .label { @apply mb-1 block text-xs font-medium text-muted; }
+  .card { @apply rounded-2xl border border-line bg-card p-4; }
+  .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold; }
+  .badge-red { @apply bg-brand/20 text-red-300; }
+  .badge-gray { @apply bg-card2 text-muted; }
+  .badge-green { @apply bg-emerald-900/40 text-emerald-300; }
+  .badge-amber { @apply bg-amber-900/40 text-amber-300; }
+}
