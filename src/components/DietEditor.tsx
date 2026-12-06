@@ -97,18 +97,6 @@ export default function DietEditor({ studentId }: { studentId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="card space-y-3">
-        <Field label="Título do plano alimentar (opcional)">
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Dieta de hipertrofia — 2.800 kcal" />
-        </Field>
-        <Field label="Informações adicionais (água, suplementos, observações...)">
-          <textarea className="input min-h-[110px]" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder={'Ex.: Beber 3 L de água por dia.\nWhey 30 g após o treino.\nEvitar frituras e refrigerante.'} />
-        </Field>
-        <div className="flex justify-end">
-          <button className="btn btn-ghost" onClick={saveInfo} disabled={savingInfo}>{savingInfo ? <Spinner /> : <Save size={16} />} Salvar informações</button>
-        </div>
-      </div>
-
       <div className="flex items-center justify-between">
         <h3 className="font-bold">Refeições</h3>
         <button className="btn btn-primary btn-sm" onClick={() => setModal({})}><Plus size={14} /> Nova refeição</button>
@@ -143,6 +131,18 @@ export default function DietEditor({ studentId }: { studentId: string }) {
           ))}
         </ul>
       )}
+
+      <div className="card space-y-3">
+        <Field label="Título do plano alimentar (opcional)">
+          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Dieta de hipertrofia — 2.800 kcal" />
+        </Field>
+        <Field label="Informações adicionais (água, suplementos, observações...)">
+          <textarea className="input min-h-[110px]" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder={'Ex.: Beber 3 L de água por dia.\nWhey 30 g após o treino.\nEvitar frituras e refrigerante.'} />
+        </Field>
+        <div className="flex justify-end">
+          <button className="btn btn-ghost" onClick={saveInfo} disabled={savingInfo}>{savingInfo ? <Spinner /> : <Save size={16} />} Salvar informações</button>
+        </div>
+      </div>
 
       <Modal open={Boolean(modal)} onClose={() => setModal(null)} title={modal?.meal ? 'Editar refeição' : 'Nova refeição'} wide>
         {modal && <MealForm key={modal.meal?.id ?? 'new'} initial={modal.meal} onSubmit={saveMeal} onCancel={() => setModal(null)} />}
