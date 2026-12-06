@@ -85,14 +85,11 @@ export function StatCard({ label, value, icon }: { label: string; value: ReactNo
   );
 }
 
-/** Nome do app (ou logo enviada). Não desenha nenhuma logo própria. */
-export function Brand({ size = 'md' }: { size?: 'md' | 'lg' }) {
+/** Logo do app. "header" = versão horizontal compacta (celular e topo); "full" = logo completa (login e menu lateral).
+ *  Se o administrador enviar outra logo em Configurações, ela substitui a padrão. */
+export function Brand({ variant = 'header' }: { variant?: 'header' | 'full' }) {
   const { settings } = useSettings();
-  if (settings.logo_url)
-    return <img src={settings.logo_url} alt={settings.app_name} className={`${size === 'lg' ? 'max-h-24' : 'max-h-9'} w-auto object-contain`} />;
-  return (
-    <span className={`font-black tracking-wider ${size === 'lg' ? 'text-3xl' : 'text-lg'}`}>
-      {settings.app_name.split(' ')[0]} <span className="text-brand">{settings.app_name.split(' ').slice(1).join(' ')}</span>
-    </span>
-  );
+  const src = settings.logo_url || (variant === 'full' ? '/logo-full.png' : '/logo-header.png');
+  const cls = variant === 'full' ? 'max-h-28 w-auto max-w-[280px] object-contain' : 'h-8 w-auto max-w-[220px] object-contain';
+  return <img src={src} alt={settings.app_name} className={cls} />;
 }
