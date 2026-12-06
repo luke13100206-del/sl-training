@@ -20,6 +20,7 @@ import Home from './pages/student/Home';
 import MyPlan from './pages/student/MyPlan';
 import DayWorkout from './pages/student/DayWorkout';
 import HistoryPage from './pages/student/HistoryPage';
+import DietPage from './pages/student/DietPage';
 import ProfilePage from './pages/student/ProfilePage';
 
 function Guard({ role, children }: { role: Role; children: ReactNode }) {
@@ -54,6 +55,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="ficha" element={<MyPlan />} />
         <Route path="ficha/:dayId" element={<DayWorkout />} />
+        <Route path="dieta" element={<DietPage />} />
         <Route path="historico" element={<HistoryPage />} />
         <Route path="perfil" element={<ProfilePage />} />
       </Route>
