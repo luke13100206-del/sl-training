@@ -85,11 +85,16 @@ export function StatCard({ label, value, icon }: { label: string; value: ReactNo
   );
 }
 
-/** Logo do app. "header" = versão horizontal compacta (celular e topo); "full" = logo completa (login e menu lateral).
- *  Se o administrador enviar outra logo em Configurações, ela substitui a padrão. */
-export function Brand({ variant = 'header' }: { variant?: 'header' | 'full' }) {
+/** Logo do app. "header" = versão horizontal compacta (celular e topo); "full" = logo completa (menu lateral);
+ *  "hero" = logo grande para a tela de login. Se o administrador enviar outra logo em Configurações, ela substitui a padrão.
+ *  `size` ("lg" = completa) é mantido só por compatibilidade com telas antigas. */
+export function Brand({ variant, size }: { variant?: 'header' | 'full' | 'hero'; size?: 'md' | 'lg' }) {
   const { settings } = useSettings();
-  const src = settings.logo_url || (variant === 'full' ? '/logo-full.png' : '/logo-header.png');
-  const cls = variant === 'full' ? 'max-h-28 w-auto max-w-[280px] object-contain' : 'h-8 w-auto max-w-[220px] object-contain';
+  const v = variant ?? (size === 'lg' ? 'full' : 'header');
+  const src = settings.logo_url || (v === 'header' ? '/logo-header.png' : '/logo-full.png');
+  const cls =
+    v === 'hero' ? 'w-full max-w-[380px] object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]'
+    : v === 'full' ? 'max-h-28 w-auto max-w-[280px] object-contain'
+    : 'h-8 w-auto max-w-[220px] object-contain';
   return <img src={src} alt={settings.app_name} className={cls} />;
 }
