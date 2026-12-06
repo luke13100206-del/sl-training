@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'student';
+export type Role = 'admin' | 'trainer' | 'student';
 
 export interface Profile {
   id: string;
@@ -50,6 +50,20 @@ export interface ExerciseData {
 
 export interface LibraryExercise extends ExerciseData {
   id: string;
+  trainer_id?: string | null;
+}
+
+export interface Trainer {
+  user_id: string;
+  email: string | null;
+  phone: string | null;
+  notes: string | null;
+  monthly_price: number;
+  due_date: string;
+  grace_days: number;
+  max_students: number | null;
+  last_seen_at: string | null;
+  created_at: string;
 }
 
 export interface PlanExercise extends ExerciseData {

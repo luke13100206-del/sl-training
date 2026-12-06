@@ -47,7 +47,44 @@ export function errMsg(e: unknown): string {
   return 'Erro inesperado.';
 }
 
+/** Dias entre hoje e uma data YYYY-MM-DD (negativo = já passou). */
+export function daysUntil(date: string): number {
+  const [y, m, d] = date.slice(0, 10).split('-').map(Number);
+  const [ty, tm, td] = todayStr().split('-').map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / 86400000);
+}
+export function addDays(date: string, n: number): string {
+  const [y, m, d] = date.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/** Reduz fotos (máx. 1000 px, JPEG) antes de enviar: economiza espaço e deixa o app mais rápido. */
+export async function compressImage(file: File, maxSide = 1000, quality = 0.82): Promise<File> {
+  if (!file.type.startsWith('image/') || /gif|svg/.test(file.type)) return file;
+  if (file.size < 150 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', quality));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
 export async function uploadMedia(file: File, folder: string): Promise<string> {
+  // logos mantêm o arquivo original (podem ter fundo transparente)
+  if (!folder.startsWith('logo')) file = await compressImage(file);
   const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
   const path = `${folder}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from('media').upload(path, file, { cacheControl: '31536000', upsert: false });
