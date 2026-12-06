@@ -16,6 +16,7 @@ import PlanBuilder from './pages/admin/PlanBuilder';
 import Exercises from './pages/admin/Exercises';
 import Evolution from './pages/admin/Evolution';
 import SettingsPage from './pages/admin/SettingsPage';
+import Trainers from './pages/admin/Trainers';
 import Home from './pages/student/Home';
 import MyPlan from './pages/student/MyPlan';
 import DayWorkout from './pages/student/DayWorkout';
@@ -23,11 +24,13 @@ import HistoryPage from './pages/student/HistoryPage';
 import DietPage from './pages/student/DietPage';
 import ProfilePage from './pages/student/ProfilePage';
 
-function Guard({ role, children }: { role: Role; children: ReactNode }) {
+const homeFor = (role: Role) => (role === 'student' ? '/' : '/admin');
+
+function Guard({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { profile, loading } = useAuth();
   if (loading) return <PageLoader />;
   if (!profile) return <Navigate to="/login" replace />;
-  if (profile.role !== role) return <Navigate to={profile.role === 'admin' ? '/admin' : '/'} replace />;
+  if (!roles.includes(profile.role)) return <Navigate to={homeFor(profile.role)} replace />;
   return <>{children}</>;
 }
 
@@ -38,9 +41,9 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/login" element={profile ? <Navigate to={profile.role === 'admin' ? '/admin' : '/'} replace /> : <Login />} />
+      <Route path="/login" element={profile ? <Navigate to={homeFor(profile.role)} replace /> : <Login />} />
 
-      <Route path="/admin" element={<Guard role="admin"><AdminLayout /></Guard>}>
+      <Route path="/admin" element={<Guard roles={['admin', 'trainer']}><AdminLayout /></Guard>}>
         <Route index element={<Dashboard />} />
         <Route path="alunos" element={<Students />} />
         <Route path="alunos/:id" element={<StudentDetail />} />
@@ -48,10 +51,11 @@ export default function App() {
         <Route path="fichas/:planId" element={<PlanBuilder />} />
         <Route path="exercicios" element={<Exercises />} />
         <Route path="evolucao" element={<Evolution />} />
-        <Route path="configuracoes" element={<SettingsPage />} />
+        <Route path="treinadores" element={<Guard roles={['admin']}><Trainers /></Guard>} />
+        <Route path="configuracoes" element={<Guard roles={['admin']}><SettingsPage /></Guard>} />
       </Route>
 
-      <Route path="/" element={<Guard role="student"><StudentLayout /></Guard>}>
+      <Route path="/" element={<Guard roles={['student']}><StudentLayout /></Guard>}>
         <Route index element={<Home />} />
         <Route path="ficha" element={<MyPlan />} />
         <Route path="ficha/:dayId" element={<DayWorkout />} />
